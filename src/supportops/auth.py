@@ -16,7 +16,7 @@ from supportops.constants import RoleEnum
 password_hasher = PasswordHash.recommended()
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
 #-----------------Hash Password -----------------------------------
 def hash_password(password:str):

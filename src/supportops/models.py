@@ -33,6 +33,12 @@ class Ticket(Base):
     requester: Mapped[User] = relationship(back_populates="requested_tickets", foreign_keys=[requester_id], lazy="selectin")
     assignee: Mapped[User | None] = relationship(back_populates="assigned_tickets", foreign_keys=[assignee_id], lazy="selectin")
     comments: Mapped[list[TicketComments]] = relationship(back_populates="ticket_comment", order_by="TicketComments.id", lazy="selectin")
+    attachments: Mapped[list[TicketAttachment]] = relationship(
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketAttachment.id",
+        lazy="selectin",
+    )
     
     ticket_priority: Mapped[Priority] = relationship(back_populates="ticket_pri", lazy="selectin")
     ticket_status: Mapped[Status] = relationship(back_populates="ticket_stat", lazy="selectin")
@@ -78,6 +84,7 @@ class User(Base):
     requested_tickets: Mapped[list[Ticket]] = relationship(back_populates="requester", foreign_keys="[Ticket.requester_id]")
     assigned_tickets: Mapped[list[Ticket]] = relationship(back_populates="assignee", foreign_keys="[Ticket.assignee_id]")
     comments: Mapped[list[TicketComments]] = relationship(back_populates="commented_user")
+    attachments: Mapped[list[TicketAttachment]] = relationship(back_populates="uploader")
     role: Mapped[Role] = relationship(back_populates="users", lazy="selectin")
 
 
@@ -124,3 +131,23 @@ class Role(Base):
     description: Mapped[str] = mapped_column(Text, nullable=True)
 
     users: Mapped[list[User]] = relationship(back_populates="role")
+
+
+class TicketAttachment(Base):
+    __tablename__ = "ticket_attachments"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False, index=True)
+    uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    stored_filename: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @property
+    def download_url(self) -> str:
+        return f"/api/v1/files/{self.id}/download"
+
+    ticket: Mapped[Ticket] = relationship(back_populates="attachments")
+    uploader: Mapped[User] = relationship(back_populates="attachments", lazy="selectin")

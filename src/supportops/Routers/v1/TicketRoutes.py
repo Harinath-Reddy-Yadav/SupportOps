@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, UTC
 from sqlalchemy.exc import IntegrityError
 from supportops.auth import CurrentUser, AdminUser, ManagerUser
+from supportops.attachment_utils import delete_attachment_file
 from supportops.constants import TicketStatusEnum, RoleEnum
 
 router = APIRouter()
@@ -257,6 +258,7 @@ async def delete_ticket(id: int,current_user:CurrentUser, db: Annotated[AsyncSes
     if exists:
         try:
             ticket = await db.get(models.Ticket, id)
+            attachment_paths = [att.file_path for att in ticket.attachments]
             #Delete the related comments in the db
             comments = await db.execute(select(models.TicketComments).where(models.TicketComments.ticket_id == id))
             for comment in comments.scalars().all():
@@ -267,6 +269,8 @@ async def delete_ticket(id: int,current_user:CurrentUser, db: Annotated[AsyncSes
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         await db.delete(ticket)
         await db.commit()
+        for path in attachment_paths:
+            await delete_attachment_file(path)
     else:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
     return {"message": f"Ticket {ticket.ticket_number} deleted successfully"}

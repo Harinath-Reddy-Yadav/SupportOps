@@ -13,5 +13,9 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 20
 
+    # File Attachment settings
+    upload_dir: str = "media/attachments"
+    max_file_size_bytes: int = 15 * 1024 * 1024  # 15 MB
+
 
 settings = Settings()

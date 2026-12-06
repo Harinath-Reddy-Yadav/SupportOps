@@ -139,7 +139,29 @@ class CommentUpdate(CommentBase):
 
 
 # ==========================================
-# 4. Ticket Schemas
+# 4. Attachment Schemas
+# ==========================================
+
+class AttachmentResponse(BaseModel):
+    id: int = Field(..., description="Attachment ID")
+    ticket_id: int = Field(..., description="Ticket ID to which the file is attached")
+    original_filename: str = Field(..., description="Original sanitized filename")
+    content_type: str = Field(..., description="Validated MIME type of the file")
+    file_size: int = Field(..., description="File size in bytes")
+    download_url: str = Field(..., description="Endpoint URL to download the attachment")
+    created_at: datetime = Field(..., description="Timestamp when the file was uploaded")
+    uploader: UserShortResponse = Field(..., description="User who uploaded the file")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AttachmentDeleteResponse(BaseModel):
+    message: str = Field(..., description="Deletion confirmation message")
+    id: int = Field(..., description="Deleted attachment ID")
+
+
+# ==========================================
+# 5. Ticket Schemas
 # ==========================================
 
 class TicketBase(BaseModel):
@@ -166,6 +188,7 @@ class TicketResponse(TicketBasicResponse):
     category: CategoryResponse = Field(..., description="Category of the ticket")
     closed_at: datetime | None = Field(default=None, description="Time when the ticket was closed")
     comments: list[CommentResponseWithTicket] = Field(default_factory=list, description="Comments added to the ticket")
+    attachments: list[AttachmentResponse] = Field(default_factory=list, description="Attachments added to the ticket")
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -185,7 +208,7 @@ class TicketStatusUpdate(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 # ==========================================
-# 5. Token Schemas for Authentication
+# 6. Token Schemas for Authentication
 # ==========================================
 
 class Token(BaseModel):
