@@ -221,3 +221,17 @@ class TokenData(BaseModel):
 
 class TokenPayload(BaseModel):
     sub: str | None = None
+
+# ==========================================
+# 7. Password Reset Schemas for Authentication
+# ==========================================
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr = Field(..., description="Email of the user")
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(..., description="Reset token")
+    password: str = Field(..., max_length=255, description="New password")
+
+class PasswordResetResponse(BaseModel):
+    message: str = Field(..., description="Reset message")

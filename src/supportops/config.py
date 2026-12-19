@@ -17,5 +17,13 @@ class Settings(BaseSettings):
     upload_dir: str = "media/attachments"
     max_file_size_bytes: int = 15 * 1024 * 1024  # 15 MB
 
-
+    #Mail Server settings
+    reset_token_expire_minutes: int = 60   #in minutes
+    mail_server: str = "localhost"
+    mail_port: int = 587   #default port for local
+    mail_username: str = ""
+    mail_password: SecretStr = SecretStr("")
+    mail_from: str = "noreply@supportops.com"
+    mail_use_tls: bool = True
+    
 settings = Settings()

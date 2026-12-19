@@ -1,3 +1,5 @@
+import secrets
+import hashlib
 from datetime import UTC, datetime, timedelta
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
@@ -10,7 +12,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 import jwt
-import supportops.models as models
 from supportops.constants import RoleEnum
 
 password_hasher = PasswordHash.recommended()
@@ -122,6 +123,56 @@ class RequireRole:
                 detail=f"Invalid Role '{user_role}'"
             )
         return current_user
+
+#------------------- Generate password reset token ------------------
+def generate_password_reset_token():
+    token = secrets.token_urlsafe(32)     #creates a random token
+    return token
+
+#------------------- Hash password reset token ------------------
+def hash_password_reset_token(token: str):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+#------------------- Verify password reset token user ------------------
+async def verify_password_reset_token_user(
+    token: str,
+    db: AsyncSession,
+) -> models.User:
+    """Verify and return user for a password reset token."""
+    # Hash the token to match the format in the database
+    hashed_token = hash_password_reset_token(token)
+
+    # Find the password reset entry
+    result = await db.execute(
+        select(models.PasswordReset)
+        .options(
+            selectinload(models.PasswordReset.user)
+            .selectinload(models.User.role)
+        )
+        .where(
+            models.PasswordReset.token == hashed_token,
+            models.PasswordReset.expires_at > datetime.now(UTC),
+            models.PasswordReset.used_at.is_(None),
+            models.PasswordReset.user.has(models.User.deleted_at.is_(None)),
+            models.PasswordReset.user.has(models.User.is_active == True)
+        )
+        .order_by(models.PasswordReset.created_at.desc())
+        .limit(1)
+    )
+    
+    password_reset = result.scalar_one_or_none()
+    
+    if not password_reset:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token."
+        )
+
+    password_reset.used_at = datetime.now(UTC)
+    return password_reset.user
+
+    
+
 
 # Reusable Role Type Aliases:
 CurrentUser = Annotated[models.User, Depends(get_current_user)]
